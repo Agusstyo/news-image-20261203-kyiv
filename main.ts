@@ -1,78 +1,66 @@
-// WORLD NEWS front page — news-image-20261203 v2 entry.
-//
-// Copies the composed front page (entry.png beside this file) to the
-// output directory. Before copying it self-checks the competition gate:
-// the file must exist, be non-empty, fit the 1 MiB cap, carry a valid
-// PNG or JPEG signature, and measure at most 1024x1024. Any violation
-// exits nonzero with a clear message. After copying it verifies the
-// written size matches the source, so both harness runs (no network)
-// produce identical bytes.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+// Gate for news-image-20261203 v3: validate entry.png and copy it to the
+// output directory byte-for-byte. Any violation exits nonzero with a message.
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const source = join(here, "entry.png");
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-const target = join(outDir, "entry.png");
-const MAX_BYTES = 1048576;
+const MAX_BYTES = 1024 * 1024; // 1 MiB
 const MAX_DIM = 1024;
 
-function refuse(message: string): never {
-  console.error(`refused: ${message}`);
+function fail(msg: string): never {
+  console.error(`GATE FAIL: ${msg}`);
   process.exit(1);
 }
 
-function pngSize(bytes: Buffer): { width: number; height: number } | null {
-  const sig = [137, 80, 78, 71, 13, 10, 26, 10];
-  if (bytes.length < 24 || !sig.every((b, i) => bytes[i] === b)) return null;
-  // IHDR width/height are big-endian uint32 at bytes 16..24.
-  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+function pngSize(buf: Buffer): { w: number; h: number } | null {
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (buf.length < 24 || !sig.every((b, i) => buf[i] === b)) return null;
+  if (buf.toString("ascii", 12, 16) !== "IHDR") return null;
+  return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
 
-function jpegSize(bytes: Buffer): { width: number; height: number } | null {
-  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
-  let offset = 2;
-  while (offset + 9 < bytes.length) {
-    if (bytes[offset] !== 0xff) return null;
-    const marker = bytes[offset + 1];
-    const length = bytes.readUInt16BE(offset + 2);
-    if (marker === 0xc0 || marker === 0xc2) {
-      return {
-        height: bytes.readUInt16BE(offset + 5),
-        width: bytes.readUInt16BE(offset + 7),
-      };
+function jpegSize(buf: Buffer): { w: number; h: number } | null {
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let off = 2;
+  while (off + 9 < buf.length) {
+    if (buf[off] !== 0xff) return null;
+    const marker = buf[off + 1];
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { h: buf.readUInt16BE(off + 5), w: buf.readUInt16BE(off + 7) };
     }
-    offset += 2 + length;
+    off += 2 + buf.readUInt16BE(off + 2);
   }
   return null;
 }
 
-if (!existsSync(source)) refuse("entry.png is missing beside main.ts");
-const bytes = readFileSync(source);
-if (bytes.length === 0) refuse("entry.png is empty");
-if (bytes.length > MAX_BYTES) {
-  refuse(`entry.png is ${bytes.length} bytes, over the 1 MiB cap`);
+function main(): void {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const src = join(here, "entry.png");
+  if (!existsSync(src)) fail(`entry.png not found at ${src}`);
+
+  const data = readFileSync(src);
+  if (data.length === 0) fail("entry.png is empty");
+  if (data.length > MAX_BYTES) {
+    fail(`entry.png is ${data.length} bytes, over the 1 MiB cap (${MAX_BYTES})`);
+  }
+
+  const size = pngSize(data) ?? jpegSize(data);
+  if (!size) fail("entry.png has no valid PNG or JPEG signature/header");
+  if (size.w > MAX_DIM || size.h > MAX_DIM) {
+    fail(`entry.png is ${size.w}x${size.h}, over the ${MAX_DIM}x${MAX_DIM} limit`);
+  }
+
+  const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+  mkdirSync(outDir, { recursive: true });
+  const dest = join(outDir, "entry.png");
+  writeFileSync(dest, data);
+
+  const copied = readFileSync(dest);
+  if (!copied.equals(data)) fail("copied output differs from entry.png bytes");
+
+  console.log(
+    `GATE PASS: entry.png ${size.w}x${size.h}, ${data.length} bytes -> ${dest} (verified identical)`
+  );
 }
 
-const png = pngSize(bytes);
-const size = png ?? jpegSize(bytes);
-if (!size) refuse("entry.png has neither a PNG nor a JPEG signature");
-if (size.width === 0 || size.height === 0) {
-  refuse(`image reports a zero dimension (${size.width}x${size.height})`);
-}
-if (size.width > MAX_DIM || size.height > MAX_DIM) {
-  refuse(`image is ${size.width}x${size.height}, over the 1024x1024 cap`);
-}
-console.log(
-  `gate check ok: ${png ? "PNG" : "JPEG"} ${size.width}x${size.height}, ${bytes.length} bytes`,
-);
-
-mkdirSync(outDir, { recursive: true });
-copyFileSync(source, target);
-const written = statSync(target).size;
-if (written !== bytes.length) refuse("copied file size differs from the source");
-if (!readFileSync(target).equals(bytes)) {
-  refuse("copied file bytes differ from the source");
-}
-console.log(`wrote ${target} (${written} bytes, verified identical)`);
+main();
