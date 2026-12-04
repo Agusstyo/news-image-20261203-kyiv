@@ -1,7 +1,7 @@
-// news-image-20261203 v6 entry program.
+// news-image-20261203 v7 entry program.
 //
 // The entry is one 1024x1024 front-page image (entry.png) composed by
-// compose_v6.py: 45 stories for Thursday 3 December 2026, 27 of them
+// compose_v7.py: 45 stories for Thursday 3 December 2026, 23 of them
 // pictured cards. This program checks the image against the
 // competition limits (whole PNG or JPEG, at most 1 MiB and 1024x1024)
 // and copies it byte-for-byte to the output directory. The harness
@@ -17,7 +17,7 @@ const BYTE_LIMIT = 1024 * 1024;
 const EDGE_LIMIT = 1024;
 
 function refuse(reason: string): never {
-  console.error(`v6 gate: ${reason}`);
+  console.error(`v7 gate: ${reason}`);
   process.exit(1);
 }
 
@@ -102,7 +102,7 @@ function main(): void {
 
   const digest = createHash("sha256").update(bytes).digest("hex");
   console.log(
-    `v6 gate ok: ${frame.kind} ${frame.width}x${frame.height}, ` +
+    `v7 gate ok: ${frame.kind} ${frame.width}x${frame.height}, ` +
     `${bytes.length} bytes, sha256 ${digest} -> ${dest}`
   );
 }
