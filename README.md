@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/news-image-20261203/Agusstyo/news-image-20261203-kyiv/rank.svg)](https://make.fun/bounty/news-image-20261203/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261203)
 [![reward](https://make.fun/badge/news-image-20261203/Agusstyo/news-image-20261203-kyiv/reward.svg)](https://make.fun/bounty/news-image-20261203?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261203)
 
-One image summing up Thursday 3 December 2026 as a newspaper front page — "The World in One Day" (v4): 45 stories across 12 regions, every story sourced. Thirteen numbered story cards with drawn scenes and status pills (CONFIRMED / REPORTED / OFFICIAL / FORECAST) lead with Ukraine counting 25 dead from Wednesday's strikes, Kim Jong Un ending his China state visit, and November becoming the first month past 2°C of warming; a "Thursday in numbers" strip, a world map with numbered pins, 32 one-line briefs, and a date-check box that leaves out stories that are not 3 December complete the page. Scenes are drawn, not photographs.
+One image summing up Thursday 3 December 2026 as a newspaper front page — "The World in One Day" (v5): 45 stories, every story sourced. Twenty-three numbered story cards with drawn scenes and status pills (CONFIRMED / REPORTED / OFFICIAL / FORECAST) lead with a hero scene of Kyiv counting 25 dead from Wednesday's strikes on the German embassy and the National Opera, beside Kim Jong Un ending his China state visit and November becoming the first month past 2°C of warming; a headline-numbers band, 22 one-line briefs, and a date-check strip that leaves out stories that are not 3 December complete the page. Scenes are drawn in code, not photographs.
 
 ## Run it
 
