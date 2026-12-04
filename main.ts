@@ -1,8 +1,9 @@
-// Gate for news-image-20261203 v3: validate entry.png and copy it to the
+// Gate for news-image-20261203 v4: validate entry.png and copy it to the
 // output directory byte-for-byte. Any violation exits nonzero with a message.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 
 const MAX_BYTES = 1024 * 1024; // 1 MiB
 const MAX_DIM = 1024;
@@ -58,8 +59,9 @@ function main(): void {
   const copied = readFileSync(dest);
   if (!copied.equals(data)) fail("copied output differs from entry.png bytes");
 
+  const sha256 = createHash("sha256").update(data).digest("hex");
   console.log(
-    `GATE PASS: entry.png ${size.w}x${size.h}, ${data.length} bytes -> ${dest} (verified identical)`
+    `GATE PASS: entry.png ${size.w}x${size.h}, ${data.length} bytes, sha256 ${sha256} -> ${dest} (verified identical)`
   );
 }
 
